@@ -1,0 +1,416 @@
+diff --git a/src/libretro/assets/wfc.cfg b/src/libretro/assets/wfc.cfg
+index d5a9b2b..2474927 100644
+--- a/src/libretro/assets/wfc.cfg
++++ b/src/libretro/assets/wfc.cfg
+@@ -1,20 +1 @@
+-# This file defines IP addresses for DNS servers that can be used by melonDS DS
+-# to connect to alternative Nintendo Wi-Fi Connection servers.
+-# melonDS DS includes several popular choices by default, but you can add others by modifying this file.
+-# All entries listed in this file will be selectable in melonDS DS's core options.
+-#
+-# Each line defines one IP address like so:
+-# xxx.xxx.xxx.xxx="DNS server name"
+-# where:
+-#   - xxx is a number between 0 and 255 (inclusive).
+-#   - "DNS server name" is a name that makes sense to you.
+-#   - Entries don't start with "#".
+-#
+-# Invalid entries will be ignored.
+-# If you mess up this file, remove it and melonDS DS will recreate it with the default entries.
+-
+-# This is what a real entry looks like; you should see it in the core options.
+-95.217.77.181="Wiimmfi"
+-
+-# These servers are not affiliated with libretro, Nintendo, the melonDS team, or the core's author.
+-# Please respect other players and follow the server's rules.
+\ No newline at end of file
++# DNS servers, one per line: xxx.xxx.xxx.xxx="name"
+diff --git a/src/libretro/config/console.cpp b/src/libretro/config/console.cpp
+index 73b7e24..a7dd52c 100644
+--- a/src/libretro/config/console.cpp
++++ b/src/libretro/config/console.cpp
+@@ -190,7 +190,7 @@ namespace {
+ 
+             uint32_t consoleRegionMask = (1u << static_cast<int>(*region));
+             if (consoleRegionMask & static_cast<uint32_t>(header.DSiRegionMask)) {
+-                retro::info("Auto-selected DSi NAND \"{}\" (region {}) for DSiWare ROM with region mask 0x{:08x}", relPath, *region, static_cast<uint32_t>(header.DSiRegionMask));
++                retro::info("Auto-selected DSi NAND \"{}\" (region {}) for DSi title ROM with region mask 0x{:08x}", relPath, *region, static_cast<uint32_t>(header.DSiRegionMask));
+                 return relPath;
+             }
+         }
+@@ -606,7 +606,7 @@ static MelonDsDs::DSiArgs MelonDsDs::GetDSiArgs(const CoreConfig& config, const
+                 // Homebrew tools mark DSi-capable ROMs as DSiWare,
+                 // and there's no title metadata to install one with.
+                 retro::info(
+-                    "\"{}\" carries a DSiWare title ID but isn't modcrypted, "
++                    "\"{}\" carries a DSi title ID but isn't modcrypted, "
+                     "so it doesn't look like a retail release; "
+                     "running it from the cart slot instead of installing it onto the NAND",
+                     string_view(cartHeader.GameCode, sizeof(cartHeader.GameCode))
+@@ -811,7 +811,7 @@ static std::pair<unique_ptr<uint8_t[]>, size_t> MelonDsDs::LoadGbaSram(const ret
+ void MelonDsDs::InstallDsiware(NANDMount& mount, const retro::GameInfo& nds_info) {
+     ZoneScopedN(TracyFunction);
+     std::string_view path = nds_info.GetPath();
+-    retro::info("Temporarily installing DSiWare title \"{}\" onto DSi NAND image", path);
++    retro::info("Temporarily installing DSi title \"{}\" onto DSi NAND image", path);
+     auto data = nds_info.GetData();
+     const NDSHeader &header = *reinterpret_cast<const NDSHeader*>(data.data());
+     retro_assert(RequiresNandInstall(header));
+@@ -841,7 +841,7 @@ void MelonDsDs::InstallDsiware(NANDMount& mount, const retro::GameInfo& nds_info
+         }
+ 
+         if (!mount.ImportTitle(reinterpret_cast<const uint8_t*>(data.data()), data.size(), *tmd, false)) {
+-            throw emulator_exception("Failed to import DSiWare title into NAND image");
++            throw emulator_exception("Failed to import DSi title into NAND image");
+         }
+ 
+         ImportDsiwareSaveData(mount, nds_info, header, TitleData_PublicSav);
+@@ -922,75 +922,9 @@ static bool MelonDsDs::ValidateTmd(const TitleMetadata &tmd) noexcept {
+     return true;
+ }
+ 
+-static optional<TitleMetadata> MelonDsDs::DownloadTmd(const NDSHeader &header, string_view tmdPath) noexcept {
+-    ZoneScopedN(TracyFunction);
+-    auto url = fmt::format(
+-        "http://nus.cdn.t.shop.nintendowifi.net/ccs/download/{:08x}{:08x}/tmd",
+-        header.DSiTitleIDHigh,
+-        header.DSiTitleIDLow
+-    );
+-    // The URL comes from here https://problemkaputt.de/gbatek.htm#dsisdmmcdsiwarefilesfromnintendosserver
+-    // Example: http://nus.cdn.t.shop.nintendowifi.net/ccs/download/00030015484e4250/tmd
+-
+-    retro::info("Downloading title metadata from \"{}\"", url);
+-
+-    // Create and send the HTTP request
+-    retro::HttpConnection connection(url, "GET");
+-
+-    size_t progress = 0, total = 0;
+-    while (!connection.Update(progress, total)) {
+-        retro_sleep(20);
+-        // TODO: Use select with a timeout instead of a busy loop
+-    }
+-
+-    if (connection.IsError()) {
+-        // If there was a problem...
+-        if (int status = connection.Status(); status > 0) {
+-            // ...but we did manage to get a status code...
+-            retro::error("HTTP request to {} failed with {}", url, connection.Status());
+-        } else {
+-            retro::error("HTTP request to {} failed with unknown error", url);
+-        }
+-
+-        return nullopt;
+-    }
+-
+-    // If the request succeeded, get the payload
+-    span<const std::byte> payload = connection.Data(false);
+-    if (payload.empty()) {
+-        // If there was no payload...
+-        retro::error("HTTP request to {} succeeded, but it sent no data", url);
+-        return nullopt;
+-    }
+-
+-    if (payload.size() < sizeof(TitleMetadata)) {
+-        // Or if the payload was too small...
+-        retro::error(
+-            "HTTP request to {} returned a response of {} bytes, expected one at least {} bytes long",
+-            url,
+-            payload.size(),
+-            sizeof(TitleMetadata)
+-        );
+-
+-        return nullopt;
+-    }
+-
+-    // It's okay if the payload is too big; we don't need the entire TMD
+-    retro::info("HTTP request succeeded with {} bytes", payload.size());
+-    TitleMetadata tmd {};
+-    memcpy(&tmd, payload.data(), sizeof(TitleMetadata));
+-
+-    if (!ValidateTmd(tmd)) {
+-        // If the TMD isn't what we expected...
+-        retro::error("Title metadata validation failed; the server sent invalid data");
+-        return nullopt;
+-    }
+-
+-    retro::info("Downloaded TMD successfully");
+-
+-    CacheTmd(tmdPath, payload);
+-
+-    return tmd;
++// Pladovia (2026-12-22): no download, the application is offline
++static optional<TitleMetadata> MelonDsDs::DownloadTmd(const NDSHeader &, string_view) noexcept {
++    return nullopt;
+ }
+ 
+ static bool MelonDsDs::CacheTmd(string_view tmd_path, std::span<const std::byte> tmd) noexcept {
+@@ -1041,11 +975,11 @@ static void MelonDsDs::ImportDsiwareSaveData(NANDMount& nand, const retro::GameI
+ 
+     if (path_stat(sav_file) != RETRO_VFS_STAT_IS_VALID) {
+         // If this path is not a valid file...
+-        retro::info("No DSiWare save data found at \"{}\"", sav_file);
++        retro::info("No DSi title save data found at \"{}\"", sav_file);
+     } else if (nand.ImportTitleData(header.DSiTitleIDHigh, header.DSiTitleIDLow, type, sav_file)) {
+-        retro::info("Imported DSiWare save data from \"{}\"", sav_file);
++        retro::info("Imported DSi title save data from \"{}\"", sav_file);
+     } else {
+-        retro::warn("Couldn't import DSiWare save data from \"{}\"", sav_file);
++        retro::warn("Couldn't import DSi title save data from \"{}\"", sav_file);
+     }
+ }
+ 
+@@ -1056,7 +990,7 @@ bool MelonDsDs::GetDsiwareSaveDataHostPath(std::span<char> buffer, const retro::
+ 
+     optional<string_view> save_directory = retro::get_save_directory();
+     if (!save_directory) {
+-        retro::error("Save directory not available, cannot import DSiWare save data");
++        retro::error("Save directory not available, cannot import DSi title save data");
+         return false;
+     }
+ 
+diff --git a/src/libretro/config/constants.hpp b/src/libretro/config/constants.hpp
+index e51359f..076a3dc 100644
+--- a/src/libretro/config/constants.hpp
++++ b/src/libretro/config/constants.hpp
+@@ -199,9 +199,6 @@ namespace MelonDsDs::config {
+         }
+         namespace wfc {
+             static constexpr const char *const DEFAULT = "0.0.0.0";
+-            static constexpr const char *const ALTWFC = "172.104.88.237";
+-            static constexpr const char *const KAERU = "178.62.43.212";
+-            static constexpr const char *const WIIMMFI = "95.217.77.181";
+         }
+         static constexpr const char *const _10BIT = "10bit";
+         static constexpr const char *const _16BIT = "16bit";
+diff --git a/src/libretro/config/definitions/categories.hpp b/src/libretro/config/definitions/categories.hpp
+index 7d91b2d..52cf447 100644
+--- a/src/libretro/config/definitions/categories.hpp
++++ b/src/libretro/config/definitions/categories.hpp
+@@ -57,7 +57,7 @@ namespace MelonDsDs::config::definitions {
+         retro_core_option_v2_category {
+             MelonDsDs::config::network::CATEGORY,
+             "Network",
+-            "Change Nintendo Wi-Fi emulation settings."
++            "Change Wi-Fi emulation settings."
+         },
+ #ifdef JIT_ENABLED
+         retro_core_option_v2_category {
+diff --git a/src/libretro/config/definitions/firmware.hpp b/src/libretro/config/definitions/firmware.hpp
+index 24d6e58..ce6509b 100644
+--- a/src/libretro/config/definitions/firmware.hpp
++++ b/src/libretro/config/definitions/firmware.hpp
+@@ -28,28 +28,24 @@ namespace MelonDsDs::config::definitions {
+         nullptr,
+         "The DNS server to use for the emulated access point (\"melonAP\"). "
+         "Use this to play online with custom servers "
+-        "that reimplement the discontinued Nintendo Wi-Fi Connection services. "
++        "that reimplement the discontinued online services. "
+         "Game support depends on the server. "
+         "\n"
+         "Some internet service providers may block requests to these servers. "
+         "If this is the case for you, see https://tinyurl.com/393cb755 for a workaround.\n"
+         "\n"
+-        "The listed servers are not affiliated with libretro, Nintendo, the melonDS team, or this core's author. "
++        "The listed servers are not affiliated with libretro, the melonDS team, or this core's author. "
+         "Please respect other players and follow the server's rules.\n"
+         "\n"
+-        "If unsure, leave on Kaeru WFC. "
+         "Changes take effect at next restart.",
+         nullptr,
+         config::firmware::CATEGORY,
+         {
+-            {config::values::wfc::KAERU, "Kaeru WFC (178.62.43.212)"},
+-            {config::values::wfc::ALTWFC, "AltWFC (172.104.88.237)"},
+-            {config::values::wfc::WIIMMFI, "Wiimmfi (95.217.77.181)"},
+             {config::values::wfc::DEFAULT, "Force Default DNS"},
+             {config::values::DEFAULT, "Don't Override"},
+             {nullptr, nullptr},
+         },
+-        config::values::wfc::KAERU
++        config::values::DEFAULT
+     };
+ 
+     constexpr retro_core_option_v2_definition Language {
+diff --git a/src/libretro/config/definitions/network.hpp b/src/libretro/config/definitions/network.hpp
+index ccdcc11..403b409 100644
+--- a/src/libretro/config/definitions/network.hpp
++++ b/src/libretro/config/definitions/network.hpp
+@@ -26,7 +26,7 @@ namespace MelonDsDs::config::definitions {
+         config::network::NETWORK_MODE,
+         "Networking Mode",
+         nullptr,
+-        "Configures how melonDS DS emulates Nintendo WFC. If unsure, use Indirect mode.\n"
++        "Configures how melonDS DS emulates Online. If unsure, use Indirect mode.\n"
+         "\n"
+         "Indirect: Use libslirp to emulate the DS's network stack. Simple and needs no setup.\n"
+ #ifdef HAVE_NETWORKING_DIRECT_MODE
+@@ -77,7 +77,7 @@ namespace MelonDsDs::config::definitions {
+         "MAC Address Mode",
+         "Configures how the emulated console's MAC address is set. "
+         "Changing this option might make local multiplayer impossible or block access to save files in games "
+-        "that use the MAC address to prevent tampering of save files (i.e. Pokémon).\n"
++        "that use the MAC address to prevent tampering of save files.\n"
+         "No relation to the direct mode interface. "
+         "Changes take effect at next restart.\n"
+         "See https://bit.ly/4fJtWKN for more information.",
+diff --git a/src/libretro/config/definitions/system.hpp b/src/libretro/config/definitions/system.hpp
+index df13862..05fba44 100644
+--- a/src/libretro/config/definitions/system.hpp
++++ b/src/libretro/config/definitions/system.hpp
+@@ -26,7 +26,7 @@ namespace MelonDsDs::config::definitions {
+         config::system::CONSOLE_MODE,
+         "Console Mode",
+         nullptr,
+-        "Whether to emulate a Nintendo DS or a Nintendo DSi.\n"
++        "Whether to emulate an NDS or a DSi.\n"
+         "\n"
+         "Auto uses DSi mode for games that need a DSi, and DS mode for everything else. "
+         "The DS and DSi settings force the corresponding console; "
+@@ -95,7 +95,7 @@ namespace MelonDsDs::config::definitions {
+         "- Are exactly 131,072 bytes (128KB), 262,144 bytes (256KB), or 524,288 bytes (512KB) long.\n"
+         "- Contain valid header data for DS firmware.\n"
+         "\n"
+-        "Nintendo WFC IDs are saved to firmware, "
++        "Online IDs are saved to firmware, "
+         "so switching firmware images may result in the loss of some WFC data. "
+         "Ignored in DSi mode or if BIOS/Firmware Mode is Built-In. "
+         "Changes take effect at next restart.",
+@@ -119,7 +119,7 @@ namespace MelonDsDs::config::definitions {
+         "- Are exactly 131,072 bytes (128KB), 262,144 bytes (256KB), or 524,288 bytes (512KB) long.\n"
+         "- Contain valid header data for DSi firmware.\n"
+         "\n"
+-        "Nintendo WFC IDs are saved to firmware, "
++        "Online IDs are saved to firmware, "
+         "so switching firmware images may result in the loss of some WFC data. "
+         "Changes take effect at next restart.",
+         nullptr,
+@@ -143,7 +143,7 @@ namespace MelonDsDs::config::definitions {
+         "- Are exactly 251,658,304 bytes (240MB) or 257,425,472 bytes (245.5MB) long with valid footer data, OR;\n"
+         "- Are 64 bytes shorter than these lengths and contain equivalent data at file offset 0xFF800.\n"
+         "\n"
+-        "Set to \"Auto\" to let the core pick a NAND image whose region matches the loaded DSiWare ROM. "
++        "Set to \"Auto\" to let the core pick a NAND image whose region matches the loaded DSi title ROM. "
+         "Changes take effect at next restart.",
+         nullptr,
+         config::system::CATEGORY,
+@@ -165,7 +165,7 @@ namespace MelonDsDs::config::definitions {
+         "similar to the real DS/DSi boot process. "
+         "Requires native BIOS and firmware files in the system directory.\n"
+         "Direct: Skip the system menu and go straight to the game. "
+-        "Supported for DSiWare if native DSi system files are available.\n"
++        "Supported for DSi title if native DSi system files are available.\n"
+         "\n"
+         "Ignored if loaded without a game (Native is forced) "
+         "or if using Built-In BIOS/Firmware (Direct is forced). "
+diff --git a/src/libretro/core/core.cpp b/src/libretro/core/core.cpp
+index df32f07..2565e31 100644
+--- a/src/libretro/core/core.cpp
++++ b/src/libretro/core/core.cpp
+@@ -744,7 +744,7 @@ void MelonDsDs::CoreState::UninstallDsiware(melonDS::DSi_NAND::NANDImage& nand)
+         ExportDsiwareSaveData(mount, *_ndsInfo, header, TitleData_BannerSav);
+ 
+         mount.DeleteTitle(header.DSiTitleIDHigh, header.DSiTitleIDLow);
+-        retro::info("Removed temporarily-installed DSiWare title \"{}\" from NAND image", _ndsInfo->GetPath());
++        retro::info("Removed temporarily-installed DSi title \"{}\" from NAND image", _ndsInfo->GetPath());
+     } else {
+         retro::error("Failed to open DSi NAND for uninstallation");
+     }
+@@ -777,9 +777,9 @@ void MelonDsDs::CoreState::ExportDsiwareSaveData(NANDMount& nand, const retro::G
+     }
+ 
+     if (nand.ExportTitleData(header.DSiTitleIDHigh, header.DSiTitleIDLow, type, sav_file)) {
+-        retro::info("Exported DSiWare save data to \"{}\"", sav_file);
++        retro::info("Exported DSi title save data to \"{}\"", sav_file);
+     } else {
+-        retro::warn("Couldn't export DSiWare save data to \"{}\"", sav_file);
++        retro::warn("Couldn't export DSi title save data to \"{}\"", sav_file);
+     }
+ }
+ 
+@@ -928,7 +928,7 @@ void MelonDsDs::CoreState::InitContent(unsigned type, std::span<const retro_game
+                 }
+ 
+                 if (game[0].size == 0) {
+-                    throw content_exception("Loaded an empty file as content, please load a valid Nintendo DS ROM.");
++                    throw content_exception("Loaded an empty file as content, please load a valid NDS ROM.");
+                 }
+ 
+                 if (game[0].data == nullptr) {
+diff --git a/src/libretro/exceptions.cpp b/src/libretro/exceptions.cpp
+index d47d198..2975894 100644
+--- a/src/libretro/exceptions.cpp
++++ b/src/libretro/exceptions.cpp
+@@ -89,7 +89,7 @@ MelonDsDs::wrong_console_mode_exception::wrong_console_mode_exception(MelonDsDs:
+         "but the Console Mode core option is set to {}.",
+         requested
+     ),
+-    "This game only runs on a Nintendo DSi. "
++    "This game only runs on a DSi. "
+     "Set the Console Mode core option to Auto or DSi, then restart the core."
+ ) {
+ }
+@@ -102,7 +102,7 @@ MelonDsDs::dsi_region_mismatch_exception::dsi_region_mismatch_exception(
+     : config_exception(
+     fmt::format(
+         "The NAND file at \"{}\" has the region \"{}\", "
+-        "but the loaded DSiWare game will only run in the following regions: {}",
++        "but the loaded DSi title game will only run in the following regions: {}",
+         nandName,
+         nandRegion,
+         gameRegionMask
+@@ -171,9 +171,9 @@ MelonDsDs::dsi_no_nand_found_exception::dsi_no_nand_found_exception() noexcept
+ 
+ MelonDsDs::dsi_no_compatible_nand_exception::dsi_no_compatible_nand_exception(melonDS::RegionMask gameRegionMask) noexcept
+     : bios_exception(
+-        fmt::format("No DSi NAND image with a region compatible with the loaded DSiWare ROM (region mask 0x{:08x}) was found.",
++        fmt::format("No DSi NAND image with a region compatible with the loaded DSi title ROM (region mask 0x{:08x}) was found.",
+             static_cast<uint32_t>(gameRegionMask)),
+-        "Auto-selection couldn't find a DSi NAND whose region matches this DSiWare title. "
++        "Auto-selection couldn't find a DSi NAND whose region matches this DSi title. "
+         "Please add a NAND image for the appropriate region to your system directory, "
+         "or pick one explicitly in the core options."
+ ) {
+diff --git a/src/libretro/format.cpp b/src/libretro/format.cpp
+index 78ab324..89690f7 100644
+--- a/src/libretro/format.cpp
++++ b/src/libretro/format.cpp
+@@ -167,7 +167,7 @@ auto fmt::formatter<FirmwareConsoleType>::format(FirmwareConsoleType c, format_c
+             name = "DS";
+             break;
+         case FirmwareConsoleType::DSLite:
+-            name = "DS Lite";
++            name = "NDS L";
+             break;
+         case FirmwareConsoleType::DSi:
+             name = "DSi";
+@@ -176,7 +176,7 @@ auto fmt::formatter<FirmwareConsoleType>::format(FirmwareConsoleType c, format_c
+             name = "iQue DS";
+             break;
+         case FirmwareConsoleType::iQueDSLite:
+-            name = "iQueue DS Lite";
++            name = "iQueue L";
+             break;
+     }
+     return formatter<string_view>::format(name, ctx);
+diff --git a/src/libretro/info.cpp b/src/libretro/info.cpp
+index 9ba200b..618800d 100644
+--- a/src/libretro/info.cpp
++++ b/src/libretro/info.cpp
+@@ -41,7 +41,7 @@ static const struct retro_subsystem_memory_info nds_memory[] = {
+ };
+ 
+ static const struct retro_subsystem_rom_info slot_1_2_roms[] = {
+-    {"Nintendo DS (Slot 1)", "nds",     false, false, true,  nds_memory, ARRAY_SIZE(nds_memory)},
++    {"NDS (Slot 1)", "nds",     false, false, true,  nds_memory, ARRAY_SIZE(nds_memory)},
+     {"GBA (Slot 2)",         "gba",     false, false, true,  nullptr, 0},
+     {"GBA Save Data",        "srm|sav", true, true, false, nullptr, 0},
+ };
+@@ -53,7 +53,7 @@ const struct retro_subsystem_info MelonDsDs::subsystems[] = {
+ };
+ 
+ const struct retro_controller_description MelonDsDs::controllers[] = {
+-    {"Nintendo DS", RETRO_DEVICE_JOYPAD},
++    {"NDS", RETRO_DEVICE_JOYPAD},
+     {},
+ };
+ 

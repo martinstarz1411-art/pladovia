@@ -1,0 +1,379 @@
+diff --git a/src/DSi.cpp b/src/DSi.cpp
+index 4a3f15a3..1d027b14 100644
+--- a/src/DSi.cpp
++++ b/src/DSi.cpp
+@@ -16,6 +16,7 @@
+     with melonDS. If not, see http://www.gnu.org/licenses/.
+ */
+ 
++// Pladovia (2026-12-22): DSi key constants removed, DSi mode is not offered by the app.
+ #include <stdio.h>
+ #include <assert.h>
+ #include <string.h>
+@@ -381,8 +382,8 @@ void DSi::DecryptModcryptArea(u32 offset, u32 size, const u8* iv)
+     {
+         u8 keyX[16], keyY[16];
+ 
+-        *(u32*)&keyX[0] = 0x746E694E;
+-        *(u32*)&keyX[4] = 0x6F646E65;
++        *(u32*)&keyX[0] = 0;
++        *(u32*)&keyX[4] = 0;
+         keyX[8]  = header.GameCode[0];
+         keyX[9]  = header.GameCode[1];
+         keyX[10] = header.GameCode[2];
+@@ -940,7 +941,7 @@ bool DSi::LoadNAND()
+         // load boot2 binaries
+ 
+         AES_ctx ctx;
+-        const u8 boot2key[16] = {0xAD, 0x34, 0xEC, 0xF9, 0x62, 0x6E, 0xC2, 0x3A, 0xF6, 0xB4, 0x6C, 0x00, 0x80, 0x80, 0xEE, 0x98};
++        const u8 boot2key[16] = {};
+         u8 boot2iv[16];
+         u8 tmp[16];
+         u32 dstaddr;
+diff --git a/src/DSi_AES.cpp b/src/DSi_AES.cpp
+index 1832586a..988d7356 100644
+--- a/src/DSi_AES.cpp
++++ b/src/DSi_AES.cpp
+@@ -16,6 +16,7 @@
+     with melonDS. If not, see http://www.gnu.org/licenses/.
+ */
+ 
++// Pladovia (2026-12-22): DSi key constants removed, DSi mode is not offered by the app.
+ #include <stdio.h>
+ #include <string.h>
+ #include "DSi.h"
+@@ -81,13 +82,13 @@ void DSi_AES::Reset()
+     u64 consoleid = DSi.GetConsoleID();
+ 
+     // slot 0: modcrypt
+-    *(u32*)&KeyX[0][0] = 0x746E694E;
+-    *(u32*)&KeyX[0][4] = 0x6F646E65;
++    *(u32*)&KeyX[0][0] = 0;
++    *(u32*)&KeyX[0][4] = 0;
+ 
+     // slot 1: 'Tad'/dev.kp
+-    *(u32*)&KeyX[1][0] = 0x4E00004A;
+-    *(u32*)&KeyX[1][4] = 0x4A00004E;
+-    *(u32*)&KeyX[1][8] = (u32)(consoleid >> 32) ^ 0xC80C4B72;
++    *(u32*)&KeyX[1][0] = 0;
++    *(u32*)&KeyX[1][4] = 0;
++    *(u32*)&KeyX[1][8] = (u32)(consoleid >> 32);
+     *(u32*)&KeyX[1][12] = (u32)consoleid;
+ 
+     // slot 2: For 'Tad'
+@@ -95,12 +96,12 @@ void DSi_AES::Reset()
+ 
+     // slot 3: console-unique eMMC crypto
+     *(u32*)&KeyX[3][0] = (u32)consoleid;
+-    *(u32*)&KeyX[3][4] = (u32)consoleid ^ 0x24EE6906;
+-    *(u32*)&KeyX[3][8] = (u32)(consoleid >> 32) ^ 0xE65B601D;
++    *(u32*)&KeyX[3][4] = (u32)consoleid;
++    *(u32*)&KeyX[3][8] = (u32)(consoleid >> 32);
+     *(u32*)&KeyX[3][12] = (u32)(consoleid >> 32);
+-    *(u32*)&KeyY[3][0] = 0x0AB9DC76;
+-    *(u32*)&KeyY[3][4] = 0xBD4DC4D3;
+-    *(u32*)&KeyY[3][8] = 0x202DDD1D;
++    *(u32*)&KeyY[3][0] = 0;
++    *(u32*)&KeyY[3][4] = 0;
++    *(u32*)&KeyY[3][8] = 0;
+ }
+ 
+ void DSi_AES::DoSavestate(Savestate* file)
+@@ -527,7 +528,7 @@ void DSi_AES::ROL16(u8* val, u32 n)
+ 
+ void DSi_AES::DeriveNormalKey(u8* keyX, u8* keyY, u8* normalkey)
+ {
+-    const u8 key_const[16] = {0xFF, 0xFE, 0xFB, 0x4E, 0x29, 0x59, 0x02, 0x58, 0x2A, 0x68, 0x0F, 0x5F, 0x1A, 0x4F, 0x3E, 0x79};
++    const u8 key_const[16] = {};
+     u8 tmp[16];
+ 
+     for (int i = 0; i < 16; i++)
+diff --git a/src/DSi_NAND.cpp b/src/DSi_NAND.cpp
+index a896ff33..9dd017c1 100644
+--- a/src/DSi_NAND.cpp
++++ b/src/DSi_NAND.cpp
+@@ -16,6 +16,7 @@
+     with melonDS. If not, see http://www.gnu.org/licenses/.
+ */
+ 
++// Pladovia (2026-12-22): DSi key constants removed, DSi mode is not offered by the app.
+ #include <stdio.h>
+ #include <codecvt>
+ 
+@@ -84,22 +85,22 @@ NANDImage::NANDImage(Platform::FileHandle* nandfile, const u8* es_keyY) noexcept
+     Bswap128(FATIV.data(), tmp);
+ 
+     *(u32*)&keyX[0] = (u32)ConsoleID;
+-    *(u32*)&keyX[4] = (u32)ConsoleID ^ 0x24EE6906;
+-    *(u32*)&keyX[8] = (u32)(ConsoleID >> 32) ^ 0xE65B601D;
++    *(u32*)&keyX[4] = (u32)ConsoleID;
++    *(u32*)&keyX[8] = (u32)(ConsoleID >> 32);
+     *(u32*)&keyX[12] = (u32)(ConsoleID >> 32);
+ 
+-    *(u32*)&keyY[0] = 0x0AB9DC76;
+-    *(u32*)&keyY[4] = 0xBD4DC4D3;
+-    *(u32*)&keyY[8] = 0x202DDD1D;
+-    *(u32*)&keyY[12] = 0xE1A00005;
++    *(u32*)&keyY[0] = 0;
++    *(u32*)&keyY[4] = 0;
++    *(u32*)&keyY[8] = 0;
++    *(u32*)&keyY[12] = 0;
+ 
+     DSi_AES::DeriveNormalKey(keyX, keyY, tmp);
+     Bswap128(FATKey.data(), tmp);
+ 
+ 
+-    *(u32*)&keyX[0] = 0x4E00004A;
+-    *(u32*)&keyX[4] = 0x4A00004E;
+-    *(u32*)&keyX[8] = (u32)(ConsoleID >> 32) ^ 0xC80C4B72;
++    *(u32*)&keyX[0] = 0;
++    *(u32*)&keyX[4] = 0;
++    *(u32*)&keyX[8] = (u32)(ConsoleID >> 32);
+     *(u32*)&keyX[12] = (u32)ConsoleID;
+ 
+     memcpy(keyY, es_keyY, sizeof(keyY));
+diff --git a/src/GPU3D_Soft.cpp b/src/GPU3D_Soft.cpp
+index e6202700..ff53e41d 100644
+--- a/src/GPU3D_Soft.cpp
++++ b/src/GPU3D_Soft.cpp
+@@ -22,6 +22,10 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include "NDS.h"
++#include <algorithm>
++#ifdef __ANDROID__
++#include <sched.h>
++#endif
+ #include "GPU.h"
+ 
+ namespace melonDS
+@@ -42,6 +46,16 @@ void SoftRenderer3D::StopRenderThread()
+         Platform::Thread_Wait(RenderThread);
+         Platform::Thread_Free(RenderThread);
+         RenderThread = nullptr;
++
++        HelpersRunning = false;
++        Platform::Semaphore_Post(Sema_Help, NumHelpers);
++        for (auto& helper : Helpers)
++        {
++            Platform::Thread_Wait(helper);
++            Platform::Thread_Free(helper);
++            helper = nullptr;
++        }
++        Platform::Semaphore_Reset(Sema_Help);
+     }
+ }
+ 
+@@ -51,6 +65,10 @@ void SoftRenderer3D::SetupRenderThread()
+     {
+         if (!RenderThreadRunning.load(std::memory_order_relaxed))
+         { // If the render thread isn't already running...
++            HelpersRunning = true;
++            for (int i = 0; i < NumHelpers; i++)
++                Helpers[i] = Platform::Thread_Create([this, i]() { HelperFunc(i); });
++
+             RenderThreadRunning = true; // "Time for work, render thread!"
+             RenderThread = Platform::Thread_Create([this]() {
+                 RenderThreadFunc();
+@@ -101,6 +119,7 @@ SoftRenderer3D::SoftRenderer3D(melonDS::GPU3D& gpu3D, SoftRenderer& parent) noex
+     Sema_RenderStart = Platform::Semaphore_Create();
+     Sema_RenderDone = Platform::Semaphore_Create();
+     Sema_ScanlineCount = Platform::Semaphore_Create();
++    Sema_Help = Platform::Semaphore_Create();
+ 
+     RenderThreadRunning = false;
+     RenderThreadRendering = false;
+@@ -114,6 +133,7 @@ SoftRenderer3D::~SoftRenderer3D()
+     Platform::Semaphore_Free(Sema_RenderStart);
+     Platform::Semaphore_Free(Sema_RenderDone);
+     Platform::Semaphore_Free(Sema_ScanlineCount);
++    Platform::Semaphore_Free(Sema_Help);
+ }
+ 
+ void SoftRenderer3D::Reset()
+@@ -1394,11 +1414,11 @@ void SoftRenderer3D::RenderPolygonScanline(RendererPolygon* rp, s32 y)
+     rp->XR = rp->SlopeR.Step();
+ }
+ 
+-void SoftRenderer3D::RenderScanline(s32 y, int npolys)
++void SoftRenderer3D::RenderScanline(RendererPolygon* list, s32 y, int npolys)
+ {
+     for (int i = 0; i < npolys; i++)
+     {
+-        RendererPolygon* rp = &PolygonList[i];
++        RendererPolygon* rp = &list[i];
+         Polygon* polygon = rp->PolyData;
+ 
+         if (y >= polygon->YTop && (y < polygon->YBottom || (y == polygon->YTop && polygon->YBottom == polygon->YTop)))
+@@ -1718,11 +1738,47 @@ void SoftRenderer3D::RenderPolygons(bool threaded, Polygon** polygons, int npoly
+         SetupPolygon(&PolygonList[j++], polygons[i]);
+     }
+ 
+-    RenderScanline(0, j);
++    bool share = threaded && HelpersRunning.load(std::memory_order_relaxed);
++    for (int i = 0; share && i < j; i++)
++        // the stencil buffer of shadow masks depends on the order of the scanlines
++        if (PolygonList[i].PolyData->IsShadowMask) share = false;
++
++    if (share)
++    {
++        NumFramePolygons = j;
++        for (auto& done : LineDone) done.store(false, std::memory_order_relaxed);
++        NextLine = 0;
++        FrameOpen = true;
++        Platform::Semaphore_Post(Sema_Help, NumHelpers);
++
++        Worker& worker = Workers[NumHelpers];
++        StartWorker(worker);
++        s32 y = 1;
++        bool more = true;
++        while (y < 192)
++        {
++            if (more) more = RenderNextLines(worker);
++            else std::this_thread::yield();
++            // the final pass needs the scanlines above and below
++            while (y < 192 && LineDone[y - 1].load(std::memory_order_acquire) && LineDone[y].load(std::memory_order_acquire))
++            {
++                ScanlineFinalPass(y - 1);
++                Platform::Semaphore_Post(Sema_ScanlineCount);
++                y++;
++            }
++        }
++        FrameOpen = false;
++        while (HelpersActive != 0) std::this_thread::yield();
++        ScanlineFinalPass(191);
++        Platform::Semaphore_Post(Sema_ScanlineCount);
++        return;
++    }
++
++    RenderScanline(PolygonList, 0, j);
+ 
+     for (s32 y = 1; y < 192; y++)
+     {
+-        RenderScanline(y, j);
++        RenderScanline(PolygonList, y, j);
+         ScanlineFinalPass(y-1);
+ 
+         if (threaded)
+@@ -1737,6 +1793,68 @@ void SoftRenderer3D::RenderPolygons(bool threaded, Polygon** polygons, int npoly
+         Platform::Semaphore_Post(Sema_ScanlineCount);
+ }
+ 
++void SoftRenderer3D::StartWorker(Worker& worker) const
++{
++    std::copy(PolygonList, PolygonList + NumFramePolygons, worker.Polygons);
++    worker.Line = 0;
++}
++
++void SoftRenderer3D::SkipScanline(Worker& worker, s32 y) const
++{
++    for (int i = 0; i < NumFramePolygons; i++)
++    {
++        RendererPolygon* rp = &worker.Polygons[i];
++        const Polygon* polygon = rp->PolyData;
++        // a polygon that ends on this scanline is not needed any more
++        if (y < polygon->YTop || y >= polygon->YBottom) continue;
++
++        // same steps as in RenderPolygonScanline
++        if (y >= polygon->Vertices[rp->NextVL]->FinalPosition[1] && rp->CurVL != polygon->VBottom)
++            SetupPolygonLeftEdge(rp, y);
++        if (y >= polygon->Vertices[rp->NextVR]->FinalPosition[1] && rp->CurVR != polygon->VBottom)
++            SetupPolygonRightEdge(rp, y);
++        rp->XL = rp->SlopeL.Step();
++        rp->XR = rp->SlopeR.Step();
++    }
++}
++
++bool SoftRenderer3D::RenderNextLines(Worker& worker)
++{
++    s32 first = NextLine.fetch_add(LinesPerJob);
++    if (first >= 192) return false;
++    while (worker.Line < first) SkipScanline(worker, worker.Line++);
++    for (s32 y = first; y < first + LinesPerJob; y++)
++    {
++        RenderScanline(worker.Polygons, y, NumFramePolygons);
++        worker.Line++;
++        LineDone[y].store(true, std::memory_order_release);
++    }
++    return true;
++}
++
++void SoftRenderer3D::HelperFunc(int index)
++{
++#ifdef __ANDROID__
++    // helpers may use every processor core, even if the emulation thread is bound to the fast ones
++    cpu_set_t all;
++    CPU_ZERO(&all);
++    for (int i = 0; i < 32; i++) CPU_SET(i, &all);
++    sched_setaffinity(0, sizeof(all), &all);
++#endif
++    for (;;)
++    {
++        Platform::Semaphore_Wait(Sema_Help);
++        if (!HelpersRunning) return;
++        HelpersActive++;
++        if (FrameOpen)
++        {
++            StartWorker(Workers[index]);
++            while (RenderNextLines(Workers[index])) {}
++        }
++        HelpersActive--;
++    }
++}
++
+ void SoftRenderer3D::FinishRendering()
+ {
+     if (RenderThreadRunning.load(std::memory_order_relaxed) && !GPU3D.AbortFrame)
+diff --git a/src/GPU3D_Soft.h b/src/GPU3D_Soft.h
+index f6034f26..52b66d72 100644
+--- a/src/GPU3D_Soft.h
++++ b/src/GPU3D_Soft.h
+@@ -445,6 +445,30 @@ private:
+     };
+ 
+     RendererPolygon PolygonList[2048];
++
++    // Pladovia (2026-12-22): scanlines of a frame are shared between the render thread and helper threads.
++    // Every thread steps through its own copy of the polygon edges, so the result is identical.
++    static constexpr int NumHelpers = 2;
++    static constexpr int LinesPerJob = 2;
++    struct Worker
++    {
++        RendererPolygon Polygons[2048];
++        s32 Line; // next scanline the edges are prepared for
++    };
++    Worker Workers[NumHelpers + 1];
++    Platform::Thread* Helpers[NumHelpers] {};
++    Platform::Semaphore* Sema_Help;
++    std::atomic_bool HelpersRunning {false};
++    std::atomic_bool FrameOpen {false};
++    std::atomic_int HelpersActive {0};
++    std::atomic_int NextLine {192};
++    std::atomic_bool LineDone[192];
++    int NumFramePolygons = 0;
++
++    void HelperFunc(int index);
++    bool RenderNextLines(Worker& worker);
++    void StartWorker(Worker& worker) const;
++    void SkipScanline(Worker& worker, s32 y) const;
+     void TextureLookup(u32 texparam, u32 texpal, s16 s, s16 t, u16* color, u8* alpha) const;
+     u32 RenderPixel(const Polygon* polygon, u8 vr, u8 vg, u8 vb, s16 s, s16 t) const;
+     void PlotTranslucentPixel(u32 pixeladdr, u32 color, u32 z, u32 polyattr, u32 shadow);
+@@ -453,7 +477,7 @@ private:
+     void SetupPolygon(RendererPolygon* rp, Polygon* polygon) const;
+     void RenderShadowMaskScanline(RendererPolygon* rp, s32 y);
+     void RenderPolygonScanline(RendererPolygon* rp, s32 y);
+-    void RenderScanline(s32 y, int npolys);
++    void RenderScanline(RendererPolygon* list, s32 y, int npolys);
+     u32 CalculateFogDensity(u32 pixeladdr) const;
+     void ScanlineFinalPass(s32 y);
+     void ClearBuffers();
+@@ -486,7 +510,7 @@ private:
+     // bit24-29: polygon ID for opaque pixels
+ 
+     u8 StencilBuffer[256*2];
+-    bool PrevIsShadowMask;
++    std::atomic_bool PrevIsShadowMask;
+ 
+     bool Enabled;
+ 

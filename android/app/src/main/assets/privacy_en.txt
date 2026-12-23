@@ -1,0 +1,20 @@
+Privacy
+
+This app has no internet access. It does not ask for the internet permission, so it cannot send or receive any data.
+
+• No account, no registration
+• No advertising, no tracking, no analytics, no crash reports sent to anybody
+• No collection, storage or passing on of personal data by the publisher
+
+What stays on your device
+Your game files, saves, pictures, settings and playing times are stored only in the app's own folder on this device. Files that you choose with the system's file dialog are read for the purpose you chose them for (adding games, importing a save, choosing a cover). Backups and exports are written only to the place you pick.
+
+Permissions
+• Vibration: short feedback when you touch a button. Can be turned off in the settings.
+
+Deleting data
+When you uninstall the app, Android asks whether the app's data should be kept. Without that choice everything is deleted. Make a backup in the settings first if you want to keep your saves.
+
+Controller
+Martin Starz (MarNova Studios), Nördlinger Straße 11, 73469 Utzmemmingen, Germany
+Email: laermprotokoll26@gmail.com

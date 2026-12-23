@@ -1,0 +1,25 @@
+Emulation cores (each loaded as a separate library)
+
+mGBA – GB, GBC, GBA
+Mozilla Public License 2.0 · © Jeffrey Pfau and contributors
+https://github.com/libretro/mgba · commit 0756cfb071bf1031b60777cfa02efa360a015c32
+Modified and built for this app: names and a stored picture removed (mGBA-pladovia.patch in the source archive)
+
+melonDS DS 1.4.0 – NDS
+GNU General Public License 3.0 or later · © Jesse Talavera-Greenberg, melonDS team
+https://github.com/JesseTG/melonds-ds · commit f394adbacb5722ee97c1b37c8064da9a25818310
+Modified and built for this app: DSi key constants removed, 3D lines shared between threads names and server list removed (melonDS-pladovia.patch, melonDS-names.patch and melonds-ds-pladovia.patch in the source archive). Contains melonDS, libretro-common, glm, libslirp, pntr, fmt, yamc, span-lite, date and zlib; their licences are listed in "melonDS-DS".
+
+DeSmuME – NDS, alternative core
+GNU General Public License 2.0 or later · © DeSmuME team
+https://github.com/libretro/desmume · commit 95b4d798731caa809125b6c3c11d17cc332ff6ef
+Modified and built for this app: list of names removed (desmume-pladovia.patch in the source archive)
+
+App
+
+Pladovia – GNU General Public License 3.0 or later
+Jetpack Compose, AndroidX, Material 3, Material Icons – Apache License 2.0 · © The Android Open Source Project
+Kotlin, kotlinx.coroutines – Apache License 2.0 · © JetBrains s.r.o. and contributors
+Guava ListenableFuture – Apache License 2.0 · © The Guava Authors
+JSpecify – Apache License 2.0 · © The JSpecify Authors
+LLVM C++ runtime (libc++) – Apache License 2.0 with LLVM exceptions

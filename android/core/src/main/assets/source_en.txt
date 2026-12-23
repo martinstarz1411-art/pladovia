@@ -1,0 +1,7 @@
+Source code
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+You have the right to receive the complete corresponding source code of this version, including the emulation cores and the build scripts. It is offered for download next to the app, at https://github.com/marnova-studios/pladovia. The archive is named "Pladovia-<version>-source.zip".
+
+The emulation cores keep their own licences, see "Components used".

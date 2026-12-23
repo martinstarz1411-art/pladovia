@@ -1,0 +1,21 @@
+Legal notice
+Information according to section 5 of the German Digital Services Act (DDG)
+
+Provider
+Martin Starz
+Developer name on Google Play: MarNova Studios
+Nördlinger Straße 11
+73469 Utzmemmingen
+Germany
+
+Contact
+Email: laermprotokoll26@gmail.com
+
+VAT
+No VAT is charged (small business rule, section 19 (1) of the German VAT Act). There is no VAT identification number.
+
+Dispute resolution
+We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.
+
+Source code
+https://github.com/marnova-studios/pladovia

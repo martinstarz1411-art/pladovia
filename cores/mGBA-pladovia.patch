@@ -1,0 +1,236 @@
+diff --git a/src/gb/gb.c b/src/gb/gb.c
+index 3e8457c..1d11b3e 100644
+--- a/src/gb/gb.c
++++ b/src/gb/gb.c
+@@ -28,13 +28,14 @@ static const uint8_t _knownHeader[4] = {0xCE, 0xED, 0x66, 0x66};
+ static const uint8_t _knownHeaderSachen[4] = {0x7C, 0xE7, 0xC0, 0x00};
+ static const uint8_t _registeredTrademark[] = {0x3C, 0x42, 0xB9, 0xA5, 0xB9, 0xA5, 0x42, 0x3C};
+ 
++// Pladovia (2026-12-22): the first 48 bytes are filled from the header of the inserted cartridge at run time.
+ static const uint8_t _cgbBiosHram[GB_SIZE_HRAM] = {
+-	0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B,
+-	0x03, 0x73, 0x00, 0x83, 0x00, 0x0C, 0x00, 0x0D,
+-	0x00, 0x08, 0x11, 0x1F, 0x88, 0x89, 0x00, 0x0E,
+-	0xDC, 0xCC, 0x6E, 0xE6, 0xDD, 0xDD, 0xD9, 0x99,
+-	0xBB, 0xBB, 0x67, 0x63, 0x6E, 0x0E, 0xEC, 0xCC,
+-	0xDD, 0xDC, 0x99, 0x9F, 0xBB, 0xB9, 0x33, 0x3E,
++	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+@@ -789,6 +790,9 @@ void GBSkipBIOS(struct GB* gb) {
+ 			GBVideoDisableCGB(&gb->video);
+ 		}
+ 		memcpy(gb->memory.hram, _cgbBiosHram, sizeof(gb->memory.hram));
++		for (size_t h = 0; h < sizeof(cart->logo); ++h) {
++			gb->memory.hram[h] = GBLoad8(cpu, 0x104 + h);
++		}
+ 		nextDiv = 0xC;
+ 		break;
+ 	}
+diff --git a/src/gba/cart/ereader.c b/src/gba/cart/ereader.c
+index 7d7383f..c29d6bd 100644
+--- a/src/gba/cart/ereader.c
++++ b/src/gba/cart/ereader.c
+@@ -126,9 +126,10 @@ static const uint8_t DUMMY_HEADER_STRIP[2][0x10] = {
+ 	{ 0x00, 0x30, 0x01, 0x02, 0x00, 0x01, 0x08, 0x10, 0x00, 0x00, 0x10, 0x12, 0x00, 0x00, 0x01, 0x00 }
+ };
+ 
++// Pladovia (2026-12-22): company name removed; card scanning is not offered by the app
+ static const uint8_t DUMMY_HEADER_FIXED[0x16] = {
+-	0x00, 0x00, 0x10, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x08, 0x4e, 0x49, 0x4e, 0x54, 0x45, 0x4e,
+-	0x44, 0x4f, 0x00, 0x22, 0x00, 0x09
++	0x00, 0x00, 0x10, 0x00, 0x00, 0x19, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++	0x00, 0x00, 0x00, 0x22, 0x00, 0x09
+ };
+ 
+ static const uint8_t BLOCK_HEADER[2][0x18] = {
+diff --git a/src/gba/cheats/codebreaker.c b/src/gba/cheats/codebreaker.c
+index d1c6dcf..93bf359 100644
+--- a/src/gba/cheats/codebreaker.c
++++ b/src/gba/cheats/codebreaker.c
+@@ -328,7 +328,7 @@ bool GBACheatAddCodeBreaker(struct GBACheatSet* cheats, uint32_t op1, uint16_t o
+ 			cheat->repeat = 1;
+ 			return true;
+ 		default:
+-			mLOG(CHEATS, STUB, "CodeBreaker code %08X %04X not supported", op1, op2);
++			mLOG(CHEATS, STUB, "Cheat code %08X %04X not supported", op1, op2);
+ 			return false;
+ 		}
+ 	case CB_ADD_2:
+diff --git a/src/gba/cheats/gameshark.c b/src/gba/cheats/gameshark.c
+index 8974a6f..c783b0b 100644
+--- a/src/gba/cheats/gameshark.c
++++ b/src/gba/cheats/gameshark.c
+@@ -190,7 +190,7 @@ bool GBACheatAddGameSharkRaw(struct GBACheatSet* cheats, uint32_t op1, uint32_t
+ 			cheat->address = op1 & 0x0F0FFFFF;
+ 			break;
+ 		default:
+-			mLOG(CHEATS, STUB, "GameShark button type unimplemented");
++			mLOG(CHEATS, STUB, "Cheat button type unimplemented");
+ 			return false;
+ 		}
+ 		break;
+diff --git a/src/gba/overrides.c b/src/gba/overrides.c
+index 5669681..925a8a0 100644
+--- a/src/gba/overrides.c
++++ b/src/gba/overrides.c
+@@ -10,6 +10,7 @@
+ #include <mgba/internal/gba/cart/gpio.h>
+ 
+ #include <mgba-util/configuration.h>
++#include <mgba-util/crc32.h>
+ 
+ static const struct GBACartridgeOverride _overrides[] = {
+ 	// Advance Wars
+@@ -419,9 +420,10 @@ void GBAOverrideApplyDefaults(struct GBA* gba, const struct Configuration* overr
+ 			0xF0815EE7, // AXVE
+ 		};
+ 
++		// Pladovia (2026-12-22): titles compared by checksum
+ 		bool isPokemon = false;
+-		isPokemon = isPokemon || !strncmp("pokemon red version", &((const char*) gba->memory.rom)[0x108], 20);
+-		isPokemon = isPokemon || !strncmp("pokemon emerald version", &((const char*) gba->memory.rom)[0x108], 24);
++		isPokemon = isPokemon || doCrc32(&((const char*) gba->memory.rom)[0x108], 20) == 0xA12BA882;
++		isPokemon = isPokemon || doCrc32(&((const char*) gba->memory.rom)[0x108], 24) == 0x11A44A22;
+ 		isPokemon = isPokemon || !strncmp("AXVE", &((const char*) gba->memory.rom)[0xAC], 4);
+ 		bool isKnownPokemon = false;
+ 		if (isPokemon) {
+diff --git a/src/platform/libretro/libretro.c b/src/platform/libretro/libretro.c
+index abed4cc..e50b462 100644
+--- a/src/platform/libretro/libretro.c
++++ b/src/platform/libretro/libretro.c
+@@ -1,3 +1,4 @@
++// Pladovia (2026-12-22): device names shortened
+ /* Copyright (c) 2013-2015 Jeffrey Pfau
+  *
+  * This Source Code Form is subject to the terms of the Mozilla Public
+@@ -1173,15 +1174,15 @@ static void _reloadSettings(void) {
+ 	var.key = "mgba_gb_model";
+ 	var.value = 0;
+ 	if (environCallback(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value) {
+-		if (strcmp(var.value, "Game Boy") == 0) {
++		if (strcmp(var.value, "DMG") == 0) {
+ 			model = GB_MODEL_DMG;
+-		} else if (strcmp(var.value, "Super Game Boy") == 0) {
++		} else if (strcmp(var.value, "SGB") == 0) {
+ 			model = GB_MODEL_SGB;
+-		} else if (strcmp(var.value, "Game Boy Color") == 0) {
++		} else if (strcmp(var.value, "CGB") == 0) {
+ 			model = GB_MODEL_CGB;
+-		} else if (strcmp(var.value, "Super Game Boy Color") == 0) {
++		} else if (strcmp(var.value, "SCGB") == 0) {
+ 			model = GB_MODEL_SCGB;
+-		} else if (strcmp(var.value, "Game Boy Advance") == 0) {
++		} else if (strcmp(var.value, "AGB") == 0) {
+ 			model = GB_MODEL_AGB;
+ 		} else {
+ 			model = GB_MODEL_AUTODETECT;
+diff --git a/src/platform/libretro/libretro_core_options.h b/src/platform/libretro/libretro_core_options.h
+index 9bd553b..2299e2f 100644
+--- a/src/platform/libretro/libretro_core_options.h
++++ b/src/platform/libretro/libretro_core_options.h
+@@ -1,3 +1,4 @@
++// Pladovia (2026-12-22): device names shortened
+ #ifndef LIBRETRO_CORE_OPTIONS_H__
+ #define LIBRETRO_CORE_OPTIONS_H__
+ 
+@@ -85,18 +86,18 @@ struct retro_core_option_v2_category option_cats_us[] = {
+ struct retro_core_option_v2_definition option_defs_us[] = {
+    {
+       "mgba_gb_model",
+-      "Game Boy Model (Restart)",
++      "DMG Model (Restart)",
+       NULL,
+-      "Runs loaded content with a specific Game Boy model. 'Autodetect' will select the most appropriate model for the current game.",
++      "Runs loaded content with a specific DMG model. 'Autodetect' will select the most appropriate model for the current game.",
+       NULL,
+       "system",
+       {
+          { "Autodetect",           NULL },
+-         { "Game Boy",             NULL },
+-         { "Super Game Boy",       NULL },
+-         { "Game Boy Color",       NULL },
+-         { "Super Game Boy Color", NULL },
+-         { "Game Boy Advance",     NULL },
++         { "DMG",             NULL },
++         { "SGB",       NULL },
++         { "CGB",       NULL },
++         { "SCGB", NULL },
++         { "AGB",     NULL },
+          { NULL, NULL },
+       },
+       "Autodetect"
+@@ -131,9 +132,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+    },
+    {
+       "mgba_gb_colors",
+-      "Default Game Boy Palette",
++      "Default DMG Palette",
+       NULL,
+-      "Selects which palette is used for Game Boy games that are not Game Boy Color or Super Game Boy compatible, or if the model is forced to Game Boy.",
++      "Selects which palette is used for DMG games that are not CGB or SGB compatible, or if the model is forced to DMG.",
+       NULL,
+       "video",
+       {
+@@ -145,15 +146,15 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+    },
+    {
+       "mgba_gb_colors_preset",
+-      "Hardware Preset Game Boy Palettes (Restart)",
++      "Hardware Preset DMG Palettes (Restart)",
+       NULL,
+-      "Use the palettes for Game Boy games that have presets on the Game Boy Color or Super Game Boy.",
++      "Use the palettes for DMG games that have presets on the CGB or SGB.",
+       NULL,
+       "video",
+       {
+-         { "0", "Default Game Boy preset" },
+-         { "1", "Game Boy Color presets only" },
+-         { "2", "Super Game Boy presets only" },
++         { "0", "Default DMG preset" },
++         { "1", "CGB presets only" },
++         { "2", "SGB presets only" },
+          { "3", "Any available presets" },
+          { NULL, NULL },
+       },
+@@ -161,9 +162,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+    },
+    {
+       "mgba_sgb_borders",
+-      "Use Super Game Boy Borders (Restart)",
++      "Use SGB Borders (Restart)",
+       NULL,
+-      "Display Super Game Boy borders when running Super Game Boy enhanced games.",
++      "Display SGB borders when running SGB enhanced games.",
+       NULL,
+       "video",
+       {
+@@ -183,8 +184,8 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+       "video",
+       {
+          { "OFF",  "disabled" },
+-         { "GBA",  "Game Boy Advance" },
+-         { "GBC",  "Game Boy Color" },
++         { "GBA",  "AGB" },
++         { "GBC",  "CGB" },
+          { "Auto", NULL },
+          { NULL, NULL },
+       },
+@@ -293,9 +294,9 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+    },
+    {
+       "mgba_force_gbp",
+-      "Game Boy Player Rumble (Restart)",
++      "Accessory Rumble (Restart)",
+       NULL,
+-      "Enabling this will allow compatible games with the Game Boy Player boot logo to make the controller rumble. Due to how Nintendo decided this feature should work, it may cause glitches such as flickering or lag in some of these games.",
++      "Enabling this will allow compatible games with accessory rumble support to make the controller rumble. It may cause glitches such as flickering or lag in some of these games.",
+       NULL,
+       "input",
+       {

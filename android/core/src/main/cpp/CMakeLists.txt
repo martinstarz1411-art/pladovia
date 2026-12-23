@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22)
+project(pladovia CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_library(pladovia SHARED core.cpp engine.cpp)
+target_compile_options(pladovia PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=." -O2 -Wall -fvisibility=hidden)
+target_link_options(pladovia PRIVATE -Wl,-z,max-page-size=16384)
+target_link_libraries(pladovia android log EGL GLESv3 aaudio dl)

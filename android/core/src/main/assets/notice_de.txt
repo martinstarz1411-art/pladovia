@@ -1,0 +1,7 @@
+Hinweise zu Nutzung und Marken
+
+Diese App enthält keine Spiele, keine Systemsoftware und keine Bilder aus Spielen. Sie spielt Spieldateien ab, die du selbst hinzufügst. Verwende nur Spiele, die du rechtmäßig nutzen darfst. Ob und wie du Kopien deiner eigenen Spiele anlegen darfst, hängt vom Recht deines Landes ab.
+
+Dies ist ein unabhängiges Projekt. Es steht in keiner Verbindung zu Konsolenherstellern oder Spieleverlagen und wird von diesen weder autorisiert noch gesponsert oder unterstützt. Alle Namen von Systemen und Produkten sind Marken der jeweiligen Inhaber. Dateitypen und Systemnamen werden nur genannt, um die Kompatibilität zu beschreiben.
+
+Das Programm wird ohne Gewährleistung bereitgestellt, soweit das Gesetz dies zulässt (siehe GNU General Public License, Abschnitte 15 und 16). Sichere deine Spielstände regelmäßig.

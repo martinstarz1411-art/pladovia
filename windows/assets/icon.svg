@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e243a"/><stop offset="1" stop-color="#0a0c14"/></linearGradient>
+  <linearGradient id="lume" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ee2c4"/><stop offset="1" stop-color="#8678ff"/></linearGradient>
+  <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="512" cy="768" r="500"><stop offset="0" stop-color="#7aade2" stop-opacity="1"/><stop offset="1" stop-color="#0c1220" stop-opacity="0"/></radialGradient>
+  <clipPath id="screen"><rect x="205" y="256" width="614" height="512" rx="102"/></clipPath>
+ </defs>
+ <rect x="31" y="31" width="962" height="962" rx="215" fill="url(#bg)"/>
+ <g clip-path="url(#screen)">
+  <rect x="205" y="256" width="614" height="512" fill="#0c1220"/>
+  <rect x="205" y="256" width="614" height="512" fill="url(#halo)"/>
+  <circle cx="512" cy="768" r="343" fill="none" stroke="#a9d6e6" stroke-opacity=".5" stroke-width="26"/>
+  <circle cx="512" cy="768" r="256" fill="none" stroke="#b4dbe8" stroke-opacity=".85" stroke-width="26"/>
+  <circle cx="512" cy="768" r="169" fill="#e3f4f3"/>
+ </g>
+ <rect x="223" y="274" width="578" height="476" rx="84" fill="none" stroke="url(#lume)" stroke-width="36"/>
+</svg>

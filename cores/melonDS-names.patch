@@ -1,0 +1,26 @@
+diff --git a/src/DSi_NWifi.cpp b/src/DSi_NWifi.cpp
+index 27feac15..09d7ac8b 100644
+--- a/src/DSi_NWifi.cpp
++++ b/src/DSi_NWifi.cpp
+@@ -190,7 +190,7 @@ void DSi_NWifi::Reset()
+         ROMID = 0x2300006F;
+         ChipID = 0x0D000001;
+         HostIntAddr = 0x00520000;
+-        Log(LogLevel::Info, "NWifi: hardware is 3DS type, unchecked\n");
++        Log(LogLevel::Info, "NWifi: hardware is type 3, unchecked\n");
+         break;
+ 
+     default:
+diff --git a/src/NDSCart/CartRetailBT.cpp b/src/NDSCart/CartRetailBT.cpp
+index b6950417..7f8ee536 100644
+--- a/src/NDSCart/CartRetailBT.cpp
++++ b/src/NDSCart/CartRetailBT.cpp
+@@ -39,7 +39,7 @@ CartRetailBT::CartRetailBT(const u8* rom, u32 len, u32 chipid, ROMListEntry romp
+ CartRetailBT::CartRetailBT(std::unique_ptr<u8[]>&& rom, u32 len, u32 chipid, ROMListEntry romparams, std::unique_ptr<u8[]>&& sram, u32 sramlen, void* userdata) :
+     CartRetail(std::move(rom), len, chipid, false, romparams, std::move(sram), sramlen, userdata, CartType::RetailBT)
+ {
+-    Log(LogLevel::Info,"POKETYPE CART\n");
++    Log(LogLevel::Info,"BT CART\n");
+ }
+ 
+ CartRetailBT::~CartRetailBT() = default;

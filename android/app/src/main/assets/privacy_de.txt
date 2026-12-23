@@ -1,0 +1,20 @@
+Datenschutz
+
+Diese App hat keinen Internetzugang. Sie fordert die Internet-Berechtigung nicht an und kann deshalb keine Daten senden oder empfangen.
+
+• Kein Konto, keine Anmeldung
+• Keine Werbung, kein Tracking, keine Analyse, keine Übertragung von Absturzberichten
+• Der Anbieter erhebt, speichert und übermittelt keine personenbezogenen Daten
+
+Was auf deinem Gerät bleibt
+Spieldateien, Spielstände, Bilder, Einstellungen und Spielzeiten liegen nur im eigenen Ordner der App auf diesem Gerät. Dateien, die du im Dateidialog des Systems auswählst, werden nur für den gewählten Zweck gelesen (Spiele hinzufügen, Spielstand importieren, Titelbild wählen). Sicherungen und Exporte landen nur dort, wo du es festlegst.
+
+Berechtigungen
+• Vibration: kurze Rückmeldung beim Berühren einer Taste. In den Einstellungen abschaltbar.
+
+Daten löschen
+Beim Deinstallieren fragt Android, ob die Daten der App erhalten bleiben sollen. Ohne diese Auswahl wird alles gelöscht. Lege vorher in den Einstellungen eine Sicherung an, wenn du deine Spielstände behalten willst.
+
+Verantwortlich
+Martin Starz (MarNova Studios), Nördlinger Straße 11, 73469 Utzmemmingen, Deutschland
+E-Mail: laermprotokoll26@gmail.com

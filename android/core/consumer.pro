@@ -1,0 +1,1 @@
+-keep class app.pladovia.core.Native { *; }

@@ -1,0 +1,7 @@
+Notes on use and trademarks
+
+This app contains no games, no system software and no pictures from games. It plays game files that you add yourself. Use only games that you are legally allowed to use. Whether and how you may make copies of your own games depends on the law of your country.
+
+This is an independent project. It is not affiliated with, authorised, sponsored or endorsed by any console manufacturer or game publisher. All names of systems and products are trademarks of their respective owners. File types and system names are only mentioned to describe compatibility.
+
+The program is provided without any warranty, as far as the law permits (see the GNU General Public License, sections 15 and 16). Make regular backups of your saves.

@@ -1,0 +1,21 @@
+Impressum
+Angaben gemäß § 5 DDG
+
+Anbieter
+Martin Starz
+Entwicklername bei Google Play: MarNova Studios
+Nördlinger Straße 11
+73469 Utzmemmingen
+Deutschland
+
+Kontakt
+E-Mail: laermprotokoll26@gmail.com
+
+Umsatzsteuer
+Gemäß § 19 Abs. 1 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung). Eine Umsatzsteuer-Identifikationsnummer ist nicht vorhanden.
+
+Streitschlichtung
+Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+
+Quellcode
+https://github.com/marnova-studios/pladovia

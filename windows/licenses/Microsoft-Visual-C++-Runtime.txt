@@ -1,0 +1,26 @@
+Microsoft Visual C++ Runtime files
+==================================
+
+Files: vcruntime140.dll, vcruntime140_1.dll, msvcp140*.dll
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+This is a summary, not a license text. The files are unmodified "Distributable Code"
+under the Microsoft Software License Terms. They reached this application as parts of the
+official Windows builds of Python and NumPy.
+
+- Microsoft states that distribution of the Visual C++ Runtime Redistributable package,
+  merge modules and individual binaries is limited to licensed Visual Studio users and
+  subject to the Microsoft Software License Terms.
+- The Python license (Python-3.12.10.txt, section "Additional Conditions for this Windows
+  binary build") lists the conditions for the copies shipped with Python: notices must not
+  be altered; Microsoft trademarks must not be used in program names or to suggest
+  endorsement; the files may be distributed only to run on Microsoft platforms; they must
+  not be part of malicious, deceptive or unlawful programs; and distributors and external
+  end users must agree to terms that protect the files at least as much as Microsoft's own.
+
+These conditions apply only to the Microsoft files, not to the application itself.
+
+Authoritative terms:
+  https://visualstudio.microsoft.com/license-terms/
+  https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+  https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
