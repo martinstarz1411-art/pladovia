@@ -14,6 +14,7 @@ from emu.config import DEFAULT_PAD, GAME_BUTTONS  # noqa: E402
 from emu.gamepads import configure_sdl  # noqa: E402
 from emu.libretro import JOY  # noqa: E402
 
+common.only_virtual_pads()
 configure_sdl()
 pygame.init()
 sdl = ctypes.CDLL(os.path.join(os.path.dirname(pygame.__file__), "SDL2.dll"))

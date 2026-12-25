@@ -157,3 +157,11 @@ def press_cycle(f):
     from emu.libretro import JOY
     ph = f % 80
     return 1 << JOY["START"] if 5 <= ph < 10 else 1 << JOY["A"] if 45 <= ph < 50 else 0
+
+
+def only_virtual_pads():
+    """Turn the real controller drivers off, so a plugged-in controller does not disturb the tests (call before configure_sdl)."""
+    for hint in ("HIDAPI", "HIDAPI_PS4", "HIDAPI_PS5", "HIDAPI_SWITCH", "HIDAPI_JOY_CONS", "HIDAPI_COMBINE_JOY_CONS",
+                 "RAWINPUT", "WGI"):
+        os.environ["SDL_JOYSTICK_" + hint] = "0"
+    os.environ["SDL_XINPUT_ENABLED"] = os.environ["SDL_DIRECTINPUT_ENABLED"] = "0"

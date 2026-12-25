@@ -13,7 +13,9 @@ os.environ["SDL_AUDIODRIVER"] = "dummy"
 os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"  # hidden virtual-device window
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
-import common  # noqa: F401
+import common
+
+common.only_virtual_pads()
 import pygame
 from pygame._sdl2 import controller
 from emu.app import App

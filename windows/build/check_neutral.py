@@ -151,8 +151,15 @@ def strings_of(code):
 
 def scan_exe(path):
     """Modules inside the archive of the program."""
-    from PyInstaller.archive.readers import CArchiveReader
-    arc = CArchiveReader(path)
+    from PyInstaller.archive.readers import ArchiveReadError, CArchiveReader
+    try:
+        arc = CArchiveReader(path)
+    except ArchiveReadError:                               # start program of the portable edition: no Python inside
+        with open(path, "rb") as fh:
+            if b"BSJB" not in fh.read():            # only a .NET program may be without an archive
+                raise
+        print(f"  {os.path.basename(path)}: start program")
+        return 0
     n = 0
     for name, entry in arc.toc.items():
         if entry[-1] in ("z", "Z") or name.lower().endswith(".pyz"):
@@ -229,6 +236,7 @@ def main():
                 import tempfile
                 if "Portable" in name:
                     packed = {i.filename.split("/", 1)[1].lower() for i in z.infolist() if not i.is_dir()} - {"portable.txt"}
+                    packed -= {f for f in packed if f.endswith("app.exe") and f[:-7] + ".exe" in packed}   # see build.py
                 for n in z.namelist():
                     if n.count("/") == 1 and n.endswith(".exe"):
                         with tempfile.TemporaryDirectory() as tmp:

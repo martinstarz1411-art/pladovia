@@ -4,7 +4,8 @@
 
 1. PyInstaller creates the program folder (one folder, every library a separate file).
 2. Licence texts are reduced to the components that are really contained.
-3. Portable ZIP (with portable.txt: user data stays next to the program).
+3. Portable ZIP (with portable.txt: user data stays next to the program). NAME.exe in it is a small start program
+   (launcher.cs) that explains a missing Microsoft runtime; the application itself is called NAMEApp.exe there.
 4. Installer with Inno Setup 6.
 5. ZIP with the complete source code of this application.
 
@@ -186,6 +187,39 @@ def system_runtime(out):
     log(f"Microsoft runtime removed, {n} numpy modules use the system file")
 
 
+def launcher(src, b):
+    """Start program of the portable edition, made with the C# compiler of the .NET Framework in Windows."""
+    folder = os.path.join(WORK, "launcher")
+    os.makedirs(folder, exist_ok=True)
+    csc = os.path.join(os.environ["SystemRoot"], "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe")
+    q = lambda s: '@"' + s.replace('"', '""') + '"'
+    info = dict(Title=b["NAME"], Product=b["NAME"], Company=b["PUBLISHER"], Copyright=f"{b['COPYRIGHT']}, {b['LICENSE']}",
+                FileVersion=b["VERSION"] + ".0", InformationalVersion=b["VERSION"])
+    with open(os.path.join(folder, "values.cs"), "w", encoding="utf-8-sig", newline="\n") as fh:
+        fh.write("using System.Reflection;\n" + "".join(f"[assembly: Assembly{k}({q(v)})]\n" for k, v in info.items())
+                 + "static class Values\n{\n" + "".join(f"    public const string {k} = {q(v)};\n" for k, v in dict(
+                     Name=b["NAME"], Program=b["EXE_NAME"] + "App.exe", Minimum=RUNTIME_MIN, Url=RUNTIME_URL).items()) + "}\n")
+    with open(os.path.join(folder, "app.manifest"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("""<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>
+    <requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings>
+    <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true</dpiAware></windowsSettings></application>
+  <dependency><dependentAssembly><assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0"
+    processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/></dependentAssembly></dependency>
+</assembly>
+""")
+    exe = os.path.join(folder, b["EXE_NAME"] + ".exe")
+    r = subprocess.run([csc, "/nologo", "/target:winexe", "/platform:x64", "/optimize+", "/codepage:65001", "/out:" + exe,
+                        "/win32icon:" + os.path.join(src, "assets", "icon.ico"), "/win32manifest:app.manifest",
+                        os.path.join(src, "build", "launcher.cs"), "values.cs"], cwd=folder, capture_output=True, text=True,
+                       encoding="mbcs", errors="replace")
+    if r.returncode:
+        raise SystemExit("start program: " + r.stdout + r.stderr)
+    log("start program for the portable edition")
+
+
 def licences(src, out, b):
     """Only the components that are part of the program, and one readable file with all texts."""
     names = {f.lower() for _dp, _dn, files in os.walk(out) for f in files}
@@ -221,15 +255,19 @@ def documents(src, out):
         copy(os.path.join(docs, f), os.path.join(out, f))
 
 
-def make_zip(folder, path, top, extra=None):
+def make_zip(folder, path, top, extra=None, rename=None, add=None):
+    """extra: texts, rename: other names for files of the folder, add: further files (name: path)."""
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, text in (extra or {}).items():
             z.writestr(f"{top}/{name}", text)
+        for name, p in (add or {}).items():
+            z.write(p, f"{top}/{name}")
         for dp, dn, files in os.walk(folder):
             dn.sort()
             for f in sorted(files):
                 p = os.path.join(dp, f)
-                z.write(p, f"{top}/{os.path.relpath(p, folder)}".replace("\\", "/"))
+                rel = os.path.relpath(p, folder)
+                z.write(p, f"{top}/{(rename or {}).get(rel, rel)}".replace("\\", "/"))
             if not files and not dn:                     # empty folders matter for some tools
                 z.writestr(f"{top}/{os.path.relpath(dp, folder)}/".replace("\\", "/"), "")
     log(f"{path} ({os.path.getsize(path) / 1e6:.0f} MB)")
@@ -282,6 +320,7 @@ def main():
         out = program(src, b, addon)
         if not addon:
             system_runtime(out)
+            launcher(src, b)
         licences(src, out, b)
         documents(src, out)
     if a.only_program:
@@ -294,9 +333,11 @@ def main():
             dn.remove(d)
     os.makedirs(a.out, exist_ok=True)
     stem = f"{b['NAME'].replace(' ', '-')}-{b['VERSION']}"
+    exe = b["EXE_NAME"] + ".exe"
+    start = {} if addon else dict(rename={exe: b["EXE_NAME"] + "App.exe"}, add={exe: os.path.join(WORK, "launcher", exe)})
     make_zip(out, os.path.join(a.out, stem + "-Portable.zip"), b["NAME"],
              {"portable.txt": "User data is stored in the folder UserData next to the program.\r\n"
-                              "Benutzerdaten liegen im Ordner UserData neben dem Programm.\r\n"})
+                              "Benutzerdaten liegen im Ordner UserData neben dem Programm.\r\n"}, **start)
     if not addon:
         code = os.path.join(WORK, "code")
         for item in SOURCE_ITEMS:

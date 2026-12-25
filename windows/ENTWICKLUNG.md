@@ -76,6 +76,8 @@ the frozen program and is never part of a release. `TEST_OUT=<folder>` stores pi
 The Microsoft C++ runtime (`vcruntime140*.dll`, `msvcp140.dll`) is not distributed with the program, because the GPL does not
 allow it to be shipped together with it. `build.py` removes the files and changes the import of two numpy modules from numpy's
 renamed copy to the system file. The installer checks the installed version and links to the official download.
+In the portable edition `Pladovia.exe` is a small start program (`build\launcher.cs`, compiled with the C# compiler of
+Windows) that does the same check and then starts `PladoviaApp.exe`, the application itself.
 
 ## Release
 
