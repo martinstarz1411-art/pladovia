@@ -91,6 +91,22 @@ class Game:
     def system_name(self):
         return SYSTEM_NAMES.get(self.system, "?")
 
+    # several files of the same game (languages, revisions) share one tile of the library
+    @property
+    def version_key(self):
+        """Equal for all versions of a game; None = never share a tile."""
+        return self.system, self.name.casefold()
+
+    @property
+    def group_name(self):
+        """Name of the game without its version."""
+        return self.name
+
+    @property
+    def version_name(self):
+        """What distinguishes this version: the notes in brackets of the file name."""
+        return ", ".join(x.strip() for x in re.findall(r"[\(\[]([^\)\]]*)[\)\]]", os.path.splitext(self.filename)[0]))
+
     @property
     def sort_key(self):
         return natural(self.name), self.filename.casefold()

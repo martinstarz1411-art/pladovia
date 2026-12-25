@@ -121,6 +121,8 @@ TEXTS.update({
     "All": "Alle",
     "Favourites": "Favoriten",
     "Favourite": "Favorit",
+    "{n} versions": "{n} Fassungen",
+    "Choose a version": "Fassung wählen",
     "Continue playing": "Weiterspielen",
     "Last played": "Zuletzt gespielt",
     "Play time": "Spielzeit",

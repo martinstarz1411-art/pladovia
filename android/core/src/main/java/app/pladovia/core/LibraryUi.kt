@@ -55,6 +55,7 @@ object Lib {
     var searching by remember { mutableStateOf(false) }
     var sys by remember { mutableStateOf<Sys?>(null) }
     var sheet by remember { mutableStateOf<Game?>(null) }
+    var choose by remember { mutableStateOf<List<Game>?>(null) }
     var favs by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u ->
@@ -67,6 +68,8 @@ object Lib {
     LaunchedEffect(Unit) { if (Lib.games.isEmpty()) Lib.refresh(c) }
     val games = Lib.games.filter { (sys == null || it.sys == sys) && (!favs || isFav(it)) && (query.isBlank() || it.title.contains(query.trim(), true) || it.name.contains(query.trim(), true)) }.let { l ->
         if (Cfg.str("sort", "name") == "recent") l.sortedByDescending { Cfg.game(it.stem).optLong("last") } else if (Cfg.str("sort", "name") == "system") l.sortedBy { it.sys } else l }.sortedByDescending { isFav(it) }
+    // versions of a game (languages, revisions) share a tile that shows the one played last; favourites stay on their own
+    val tiles = if (favs) games.map { listOf(it) } else games.groupBy { it.version.key }.values.toList()
     val last = Lib.games.maxByOrNull { Cfg.game(it.stem).optLong("last") }?.takeIf { Cfg.game(it.stem).optLong("last") > 0 }
 
     Box(Modifier.fillMaxSize().background(Night)) {
@@ -94,7 +97,7 @@ object Lib {
                     Pill(when (so) { "recent" -> t("Recent", "Zuletzt"); "system" -> "System"; else -> "A–Z" }, false, Icons.Rounded.SwapVert) { Cfg.set("sort", when (so) { "name" -> "recent"; "recent" -> "system"; else -> "name" }) }
                 }
             }
-            items(games, key = { it.name }) { g -> Tile(g) { sheet = g } }
+            items(tiles, key = { it.first().name }) { l -> Tile(shown(l), l.size) { if (l.size > 1) choose = Lib.games.filter { it in l } else sheet = l.first() } }
             if (Lib.games.isEmpty() && !Lib.scanning) item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth().padding(20.dp, 70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(92.dp).background(Glow, RoundedCornerShape(28.dp)), Alignment.Center) { Icon(Icons.Rounded.SportsEsports, null, Modifier.size(52.dp), tint = Night) }
@@ -113,6 +116,7 @@ object Lib {
     }
     if (adding) Pick(t("Add games", "Spiele hinzufügen"), listOf(0 to t("Choose a folder (files stay where they are)", "Ordner auswählen (Dateien bleiben, wo sie sind)"), 1 to t("Copy files into the app", "Dateien in die App kopieren"),
         2 to t("Search again", "Neu einlesen")), null, { adding = false }) { adding = false; when (it) { 0 -> folder.launch(null); 1 -> files.launch(arrayOf("*/*")); else -> scope.launch { Lib.refresh(c) } } }
+    choose?.let { l -> Pick(l.first().version.group + " – " + t("Choose a version", "Fassung wählen"), l.map { g -> g to versionLabel(g, l) }, shown(l), { choose = null }) { choose = null; sheet = it } }
     sheet?.let { g -> ModalBottomSheet({ sheet = null }, sheetState = rememberModalBottomSheetState(true), containerColor = Panel) { GameSheet(g, { r -> sheet = null; play(g, r) }, { sheet = null; nav(it) }, toast) { sheet = null; scope.launch { Lib.refresh(c) } } } }
 }
 
@@ -130,6 +134,8 @@ object Lib {
         IconButton(more) { Icon(Icons.Rounded.MoreVert, t("More", "Mehr"), tint = Dim) }
     }
 }
+private fun shown(l: List<Game>) = l.maxByOrNull { Cfg.game(it.stem).optLong("last") }!!
+private fun versionLabel(g: Game, l: List<Game>) = g.version.name.let { n -> if (n.isNotEmpty() && l.count { it.version.name == n } == 1) n else if (n.isEmpty()) g.stem else "$n · ${g.stem}" }
 private fun isFav(g: Game) = Cfg.game(g.stem).optBoolean("favorite")
 object Hooks0 { lateinit var ctx: android.content.Context }
 
@@ -143,13 +149,13 @@ object Hooks0 { lateinit var ctx: android.content.Context }
         else Text(g.title.split(' ', '-').filter { it.isNotBlank() && it[0].isLetterOrDigit() }.take(2).joinToString("") { it.take(1).uppercase() }, fontSize = 42.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = .75f))
     }
 }
-@Composable private fun Tile(g: Game, onClick: () -> Unit) = Column(Modifier.tap(RoundedCornerShape(18.dp), onClick = onClick).background(Panel)) {
+@Composable private fun Tile(g: Game, versions: Int, onClick: () -> Unit) = Column(Modifier.tap(RoundedCornerShape(18.dp), onClick = onClick).background(Panel)) {
     Box { Cover(g, Modifier.fillMaxWidth().aspectRatio(1.05f))
         Text(g.sys.id, Modifier.padding(8.dp).background(Color(0xB0101218), RoundedCornerShape(8.dp)).padding(7.dp, 2.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         if (isFav(g)) Icon(Icons.Rounded.Favorite, t("Favourite", "Favorit"), Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color(0xB0101218), RoundedCornerShape(8.dp)).padding(5.dp).size(15.dp), tint = Rose) }
     Column(Modifier.padding(11.dp, 9.dp)) {
-        Text(g.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
-        Text(fmtPlay(Cfg.game(g.stem).optLong("playtime")), color = Dim, fontSize = 12.sp)
+        Text(if (versions > 1) g.version.group else g.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+        Text(if (versions > 1) t("$versions versions", "$versions Fassungen") else fmtPlay(Cfg.game(g.stem).optLong("playtime")), color = Dim, fontSize = 12.sp)
     }
 }
 

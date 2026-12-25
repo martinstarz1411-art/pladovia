@@ -98,6 +98,65 @@ def library(app, d):
     nothing_open(app, d, "options")
 
 
+@part
+def versions(app, d):
+    """Several versions of a game share a tile; a menu asks for the version."""
+    folder = os.path.join(DATA, "versions")
+    os.makedirs(folder)
+    src = next(iter(common.samples(ROMS).values())).path
+    ext = os.path.splitext(src)[1]
+    names = [f"Twin Test ({x}){ext}" for x in ("Europe", "USA")] + [f"Twin Test{ext}", f"Lonely Test{ext}"]
+    for n in names:
+        shutil.copyfile(src, os.path.join(folder, n))
+    app.cfg["extra_files"] = [os.path.join(folder, n) for n in names]
+    app.rescan()
+    twins = [i for i, g in enumerate(app.games) if g.name == "Twin Test"]
+    check(len(twins) == 3, "versions are missing in the list of games")
+    shown = [i for _, idx in app.sections for i in idx if i in twins]
+    check(len(shown) == 1, f"{len(shown)} tiles instead of one")
+    calls = []
+    real = app.open_game_launcher, app.open_game_options
+    app.open_game_launcher = lambda g: calls.append(("play", g.filename))
+    app.open_game_options = lambda g: calls.append(("options", g.filename))
+    try:
+        for key, what in ((K.K_RETURN, "play"), (K.K_SPACE, "options")):
+            app.sel = twins[-1]                          # a version behind the tile
+            app.lib_changed()
+            d.steps(2)
+            check(app.current_game().name == "Twin Test", "selection is lost")
+            d.key(key)
+            if check(app.menus.open and len(app.menus.top.items) == 4, "no menu with the versions"):
+                d.shot("versions")
+                app.menus.top.sel = next(i for i, x in enumerate(app.menus.top.items) if x.label == "USA")
+                d.key(K.K_RETURN)
+            check(calls[-1:] == [(what, names[1])] and not app.menus.open, f"wrong version: {calls}")
+        # double click on the tile
+        r = next(r for k, r in app.lib_rects if k == app.lib_pos)
+        app.lib_click_t = (0.0, None)
+        d.click(r.center)
+        d.click(r.center)
+        check(app.menus.open and len(calls) == 2, "double click does not ask for the version")
+        app.close_menus()
+        # version played last is shown; one hit of the search needs no question
+        usa = next(i for i in twins if app.games[i].filename == names[1])
+        app.cfg.game(app.games[usa].stem)["last"] = 4e9
+        app.lib_changed()
+        check(usa in [i for _, idx in app.sections[1:] for i in idx], "version played last is not shown")
+        app.set_search("usa")
+        d.key(K.K_RETURN)
+        check(calls[-1] == ("play", names[1]) and len(calls) == 3 and not app.menus.open, "search for a version")
+        app.set_search("lonely")
+        d.key(K.K_RETURN)
+        check(calls[-1] == ("play", names[3]), "game with one version")
+    finally:
+        app.open_game_launcher, app.open_game_options = real
+        app.close_menus()
+        app.set_search("")
+        app.cfg["games"].pop("Twin Test (USA)", None)
+        app.cfg["extra_files"] = []
+        app.rescan()
+
+
 def walk(app, d, opener, seen, depth=0):
     """Visits every entry of a menu: draws it, changes choices back and forth, opens sub-menus."""
     skip = ("Quit", "Search again", "Open the", "Show the licence", "Games folder", "Import from", "Show the file",

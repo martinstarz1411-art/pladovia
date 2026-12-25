@@ -10,6 +10,8 @@ import java.io.File
 interface AddOn {
     fun init(c: Context) {}
     fun title(g: Game): String? = null
+    /** versions of the same game share a tile, null = as in the standard edition */
+    fun version(g: Game): Version? = null
     /** sort key in the library */
     fun order(g: Game): String? = null
     fun cover(c: Context, g: Game): Bitmap? = null
@@ -45,6 +47,7 @@ object Hooks {
     var launch: ((Game, Boolean) -> Unit)? = null
     var leave: (() -> Unit)? = null
     fun title(g: Game) = addOn?.title(g)
+    fun version(g: Game) = addOn?.version(g)
     fun cover(c: Context, g: Game) = addOn?.cover(c, g)
     fun extraFolders() = addOn?.extraFolders() ?: emptyList()
     fun accept(f: File) = addOn?.accept(f) ?: true

@@ -29,6 +29,9 @@ class Sys(val id: String, val cores: List<String>, val dual: Boolean, val types:
     }
 }
 
+/** key: equal for all versions of a game, group: name of the game, name: what distinguishes this version (may be empty) */
+class Version(val key: String, val group: String, val name: String)
+
 /** A game file: either inside the app folder or in a folder the user has opened for the app. */
 class Game(val name: String, val uri: Uri, val file: File?, val size: Long, otherStem: String? = null) {
     /** name of all save files */
@@ -36,6 +39,7 @@ class Game(val name: String, val uri: Uri, val file: File?, val size: Long, othe
     val sys = Sys.of(name)!!
     /** cleaned file name: without bracketed notes, underscores as blanks */
     val title: String = Hooks.title(this) ?: stem.replace('_', ' ').replace(Regex("""\s*[(\[][^)\]]*[)\]]"""), "").trim().ifEmpty { stem }
+    val version: Version = Hooks.version(this) ?: Version("${sys.id}|${title.lowercase()}", title, Regex("""[(\[]([^)\]]*)[)\]]""").findAll(stem).joinToString { it.groupValues[1].trim() })
 
     fun open(c: Context): ParcelFileDescriptor? =
         if (file != null) ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) else c.contentResolver.openFileDescriptor(uri, "r")

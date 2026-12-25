@@ -26,6 +26,7 @@ class Library:
     lib_filter = "all"
     lib_pos = (0, 0)                     # (section, position); self.sel is the index of the game
     _lib_sections = None
+    _lib_versions = ()                   # per section: {index of the shown game: indices of all its versions}
     _hover_key = None
 
     # ------------------------------------------------------------ hooks for add-ons
@@ -98,6 +99,7 @@ class Library:
         if self._lib_sections is not None:
             return self._lib_sections
         g, out = self.games, []
+        single = ()                      # groups that show every version on its own
         idx = self._sorted(range(len(g)))
         words = self.search.casefold().split()
         if words:
@@ -106,6 +108,7 @@ class Library:
             out = [(t("Search results"), idx)]
         elif self.lib_filter == "fav":
             out = [(t("Favourites"), [i for i in idx if self.info(g[i]).get("favorite")])]
+            single = (t("Favourites"),)
         else:
             systems = roms.SYSTEM_ORDER if self.lib_filter == "all" else [self.lib_filter]
             if self.lib_filter == "all":
@@ -115,9 +118,70 @@ class Library:
             for sy in systems:
                 out.append((roms.SYSTEM_NAMES[sy], [i for i in idx if g[i].system == sy]))
             out = self.ext_sections(out)
-        self._lib_sections = [(a, b) for a, b in out if b]
+            single = (t("Continue playing"), t("Favourites"))
+        self._lib_sections, self._lib_versions = [], []
+        for title, part in out:
+            if part:
+                shown, versions = (part, {}) if title in single else self._collapse(part)
+                self._lib_sections.append((title, shown))
+                self._lib_versions.append(versions)
         self._sync_pos()
         return self._lib_sections
+
+    def _collapse(self, idx):
+        """One entry per game: ([shown indices], {shown index: indices of all versions})."""
+        groups = {}
+        for i in idx:
+            key = self.games[i].version_key
+            groups.setdefault(("", i) if key is None else key, []).append(i)
+        shown, versions = [], {}
+        for part in groups.values():
+            part.sort(key=lambda i: self.games[i].sort_key)
+            top = max(part, key=lambda i: self.info(self.games[i]).get("last") or 0)      # played last, else the first
+            shown.append(top)
+            if len(part) > 1:
+                versions[top] = part
+        return shown, versions
+
+    def versions_at(self, pos):
+        """Games behind the tile at (section, position) if there are several versions, otherwise []."""
+        secs = self.sections
+        a, b = pos
+        if a < len(secs) and b < len(secs[a][1]):
+            return [self.games[i] for i in self._lib_versions[a].get(secs[a][1][b], ())]
+        return []
+
+    def with_version(self, then):
+        """Calls then(game) for the selected tile; asks first which version is meant if there are several."""
+        game = self.current_game()
+        games = self.versions_at(self.lib_pos)
+        if game is None:
+            return
+        if not games:
+            then(game)
+            return
+        names = [g.version_name for g in games]
+
+        def label(g):
+            if g.version_name and names.count(g.version_name) == 1:
+                return g.version_name
+            return f"{g.version_name} · {g.stem}" if g.version_name else g.stem
+
+        def played(g):
+            last = self.info(g).get("last")
+            return self.fmt_date(last) if last else ""
+
+        def choose(g):
+            self.menus.pop()
+            then(g)
+
+        def items():
+            return [Item(label(g), "submenu", action=lambda g=g: choose(g), get=lambda g=g: played(g), hint=g.filename)
+                    for g in games] + [Item(t("Cancel"), action=self.menus.pop)]
+        menu = Menu(game.group_name, items, subtitle=t("Choose a version"))
+        menu.sel = games.index(game)
+        menu.follow = True
+        self._push(menu)
 
     def _sync_pos(self):
         """Keep the selected game selected after the groups have changed."""
@@ -128,6 +192,11 @@ class Library:
         for a, (_, idx) in enumerate(secs):
             if self.sel in idx:
                 self.lib_pos = (a, idx.index(self.sel))
+                return
+        for a, versions in enumerate(self._lib_versions):
+            top = next((k for k, part in versions.items() if self.sel in part), None)
+            if top is not None:          # the selected version is behind the tile of its game
+                self.sel, self.lib_pos = top, (a, secs[a][1].index(top))
                 return
         self.lib_pos = (0, 0)
         if secs:
@@ -208,10 +277,10 @@ class Library:
         if game is None:
             return
         if c == "ok":
-            self.open_game_launcher(game)
+            self.with_version(self.open_game_launcher)
             return
         if c == "options":
-            self.open_game_options(game)
+            self.with_version(self.open_game_options)
             return
         if c == "favorite":
             self.toggle_favorite(game)
@@ -271,10 +340,10 @@ class Library:
                 self.lib_click_t = (now, key)
                 self.lib_pos, self.sel = key, self.sections[key[0]][1][key[1]]
                 if button == 3:
-                    self.open_game_options(self.games[self.sel])
+                    self.with_version(self.open_game_options)
                 elif double or again:
                     self.lib_click_t = (0.0, None)
-                    self.open_game_launcher(self.games[self.sel])
+                    self.with_version(self.open_game_launcher)
                 return
 
     def lib_wheel(self, amount):
@@ -647,6 +716,7 @@ class Library:
         else:
             c.rect(pic, C["panel2"], rad - m // 2)
         info = self.info(g)
+        versions = self.versions_at(key)
         badge = self.ext_badge(g)
         if badge:
             w = c.width(badge[0], 11.5 * s, True) + 14 * s
@@ -659,17 +729,20 @@ class Library:
         if sel:
             c.border(r, C["accent"], rad, max(2, 2.5 * s))
         x, w = r.x + 12 * s, r.w - 24 * s
-        c.text(g.name, (x, r.y + ph + 5 * s), 15.5 * s, C["text"], True, maxw=w)
+        c.text(g.group_name if versions else g.name, (x, r.y + ph + 5 * s), 15.5 * s, C["text"], True, maxw=w)
         sub = self.ext_tile_text(g)
         if sub is None:
             sub = g.system_name
-            if info.get("playtime", 0) >= 60:
+            if versions:
+                sub += "  ·  " + t("{n} versions", n=len(versions))
+            elif info.get("playtime", 0) >= 60:
                 sub += "  ·  " + self.fmt_time(info["playtime"])
         c.text(sub, (x, r.y + ph + 27 * s), 13 * s, C["dim"], maxw=w)
 
     def _draw_details(self, c, r, s):
         g = self.current_game()
         info = self.info(g)
+        versions = self.versions_at(self.lib_pos)
         c.rect(r, C["panel"], 18 * s)
         c.border(r, C["line"], 18 * s, max(1, s))
         pad = int(18 * s)
@@ -680,13 +753,15 @@ class Library:
             c.image(tex, (r.x + pad, r.y + pad, w, ph))
         y = r.y + pad + ph + int(16 * s)
         bottom = r.bottom - pad - int(50 * s)
-        for ln in c.wrap(g.name, 23 * s, w, True, 2):
+        for ln in c.wrap(g.group_name if versions else g.name, 23 * s, w, True, 2):
             c.text(ln, (r.x + pad, y), 23 * s, C["text"], True)
             y += 31 * s
         y += 4 * s
         auto = os.path.isfile(self._auto_path(g))
         saved = os.path.isfile(os.path.join(DIRS["saves"], g.stem + ".srm"))
         lines = [(g.system_name + f"  ·  {g.size / 1048576:.1f} MB".replace(".0 ", " "), C["dim"])]
+        if versions:
+            lines.append((t("{n} versions", n=len(versions)) + "  ·  " + (g.version_name or g.filename), C["accent"]))
         lines += self.ext_details(g)
         lines += [(t("Play time: {time}", time=self.fmt_time(info.get("playtime", 0))), C["text"]),
                   (t("Last played: {date}", date=self.fmt_date(info.get("last"))), C["dim"]),
@@ -701,12 +776,12 @@ class Library:
                 y += 25 * s
         h = int(48 * s)
         by = r.bottom - pad - h
-        self._button(c, (r.right - pad - h, by, h, h), "options", lambda: self.open_game_options(g), "dots", s=s)
+        self._button(c, (r.right - pad - h, by, h, h), "options", lambda: self.with_version(self.open_game_options), "dots", s=s)
         fav = info.get("favorite")
         self._button(c, (r.right - pad - 2 * h - 8 * s, by, h, h), "favorite", lambda: self.toggle_favorite(g),
                      "heart" if fav else "heart-line", s=s, on=bool(fav))
-        self._button(c, (r.x + pad, by, w - 2 * h - 16 * s, h), "play", lambda: self.open_game_launcher(g), "play",
-                     t("Continue") if auto or saved else t("Play"), s, True)
+        self._button(c, (r.x + pad, by, w - 2 * h - 16 * s, h), "play", lambda: self.with_version(self.open_game_launcher),
+                     "play", t("Choose a version") if versions else t("Continue") if auto or saved else t("Play"), s, True)
 
 
 def _rgba(img):
